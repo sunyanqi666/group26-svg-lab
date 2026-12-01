@@ -1,5 +1,77 @@
 # Lab1：SVG 编辑器（CLI）
 
+## Phase 2 · CLI 插件式重构
+
+本阶段以本仓库的 `final` 标签为基线。命令分发、组合树和快照撤销沿用 Phase 1 的实现。内核通过四个扩展点接收插件。新增 `stats`、`dir`、`box` 和树行标签，原有六种图形由内置提供器注册。[重构前后模块依赖图](phase2.puml) · [Git 指标](../docs/metrics/README.md)
+
+### 启动与装配
+
+需要 Node.js 24 及 npm。在仓库根目录执行：
+
+```sh
+npm ci
+npm run build
+node dist/src/main.js                                      # A，代码装配
+node dist/src/main.js --config plugins.config.json          # B，配置装配
+node dist/src/main.js --builtin-only                        # 仅使用 Phase 1 内置能力
+npm test
+```
+
+`npm run cli` 仍可直接运行源码。方式 A 在 [src/main.ts](../src/main.ts) 的 `optionalPlugins` 数组按顺序传入插件对象，可将参数作为 `PluginLoader.code(plugin, options)` 的第二个实参。方式 B 读取 [plugins.config.json](../plugins.config.json) 的 `plugins` 数组。每项有非空字符串 `module`，可选布尔值 `enabled`，以及可选的 JSON 值 `options`，它作为 `activate` 的第二个参数传入。路径相对于配置文件所在目录，包名由从该目录创建的 Node 模块解析器处理。`enabled: false` 的项跳过解析。仓库自带的配置指向 `dist/plugins`，构建脚本将每个插件的包清单复制到对应目录。
+
+插件包默认导出含 `activate(context, options)` 的对象。包清单的 `contributes` 支持 `shapes`、`commands`、`decorators`、`attributes` 四组注册名，省略的组视为空。代码装配直接导入这份包清单，配置装配从解析到的入口向上查找包清单。配置失败消息写到标准错误，一条插件失败后仍会处理后面的条目。相同类别的重名会拒绝整个插件。独立安装的插件可以使用 Node 可解析的包入口，仓库内插件使用同一套构建规则。
+
+### 扩展点清单
+
+| 接口 | 职责和内核调用位置 | 已有类 | 关闭可选插件后的行为及契约错误 |
+| --- | --- | --- | --- |
+| `ShapeProvider` | 根据注册名构造图形。由 `ShapeFactory.create` 和 `ShapeFactory.fromSvg` 调用；导入扩展类型还要匹配 SVG 标签 | `BuiltinProvider` 提供六种内置类型，`BoxProvider` 提供 box | 六种图形可用。`create box` 报 `unknown shape type`，带标记的 box 降级为普通 g。创建参数错误报 `usage`，读入中违反结构要求时整个 read 失败。 |
+| `Command` | 声明命令名、帮助和参数规则。由 `CommandRegistry.execute` 分发 | 19 个原有命令、`StatsCommand`、`DirCommand` | 原命令及帮助保持基线输出。未注册命令报 `unknown command`，参数不符报 `usage`。 |
+| `TreeDecorator` | 给画布行或图形行返回后缀。由 `TreeRenderer.render` 按注册顺序调用 | `BoxTypeLabel`、`ModifiedStar` | 原树输出不加后缀。`suffix` 抛错时本次 tree 报错，文档和历史不变。 |
+| `AttributeHandler` | 声明匹配条件并处理属性。由 `SetEdit.apply` 调用 | `BoxAttributes` | 回退到 Phase 1 属性处理。未定义属性报 `unknown attribute`，多匹配报 `conflicting attribute handlers`，抛错则回滚。 |
+
+所有类别共同遵循同类重名、缺少必要方法及清单不匹配的校验。存储和命令显示的错误分别由 `FileDocumentStorage` 和 `Cli` 添加上下文。注册约定由 `PluginRegistry.activate` 实现，文件读取和模块解析错误由 `PluginLoader.config` 转成启动诊断。
+
+### 目录适配器
+
+`DirCommand` 是调用方，`DirectoryAccess.list(path)` 是目标接口，`NodeDirectoryAccess` 是适配器，Node 的 `readdirSync(..., { withFileTypes: true })` 是被适配者。适配器把 `Dirent` 映射成名称和目录标识，命令负责过滤点目录、排序和输出格式。目录优先，同组按名称的 UTF-16 顺序升序排序。隐藏项保留，符号链接及其他特殊项按 `[FILE]` 显示，无需遍历链接目标。名称中的反斜杠、换行和回车用转义形式显示。当前工作目录由 `process.cwd()` 提供，读取或保存 SVG 不影响它。
+
+### 架构决策记录
+
+**ADR 1 · 属性扩展以原子编辑为单位。** 匹配函数收到脱离活动文档的目标副本。命中一个处理器时，传给它的是 `SnapshotEdit` 创建的候选文档，处理器通过 `shape` 和 `replace` 操作子部件。命中多个处理器时按注册顺序列出冲突并拒绝。处理器抛错时不尝试默认逻辑，候选文档被丢弃，History 不提交编辑也不清理 redo。成功后保存前后快照，因此修改多个部件仍只占一个 undo/redo 单元。
+
+**ADR 2 · 复合图形由提供器读回和维护。** `box` 序列化为带 `data-kind="box"` 的 SVG `g`。提供器存在时仅接受带内部 `<id>-rect` 和 `<id>-label` 且类型正确的 box。缺少提供器时以普通 g 读取并提示降级。无效 box 或任何全局 id 冲突都拒绝整次读取。创建先验证整个子树 id。直接删除、转移、拆组时移走或重排必需子部件都会被其容器拒绝，保留 id 与类型的更新仍可进行。用户可以嵌套 box、移动或删除整个容器。
+
+**ADR 3 · dirty 以保存基准的内容比较。** `modified-star` 比较本行对应的子树与保存快照，画布行比较整份文档。新建节点立即标记，子节点内容或层级变化也会标记受影响的祖先。纯重排通过父容器或画布反映。成功 save 或 read 建立新快照，undo 回到保存点时清除星号。标签按注册顺序拼接，默认在同一行先显示 `(box)`，再显示 `*`。插件不维护独立的可变状态，直接使用会话中的比较基准。
+
+**ADR 4 · 激活后验证清单，一次提交全部注册。** 代码与配置入口都调用 `PluginRegistry.activate`。激活阶段只有暂存注册可写。激活完成后按类别比较名称集合，重名、清单不符或激活失败均丢弃暂存数据。解析入口和执行模块分开，顶层模块不存在走 `plugin not found`，模块求值或依赖失败走 `plugin failed to activate`。异步激活提交前再检查已注册名称。
+
+### 提交对照与验收
+
+| 过程节点 | 对应提交 |
+| --- | --- |
+| 扩展点、基线和首次指标 | `454eafb` |
+| 两条命令插件及文件系统适配器 | `51ade55` |
+| Box 方式 A | `137997f` |
+| Box 方式 B 独立演示分支 `codex/phase2-box-config` | `a220153` |
+| 树标签组合 | `992d707` |
+
+A 只改动已有运行入口 `src/main.ts`，并新增 box 包、回放输入及测试。共享测试装配的改动只用于独立验证。B 的提交只新增同一 box 包并修改配置。两者均没有为新增 box 修改加载器、内核或既有插件。可用以下命令复核：
+
+```sh
+git diff --name-status 137997f^ 137997f
+git diff --name-status a220153^ a220153
+git ls-tree -d 137997f^ src/application src/cli src/commands src/host src/io src/model plugins/builtin-shapes plugins/dir plugins/stats
+git diff 137997f^ 137997f -- src/application src/cli src/commands src/host src/io src/model plugins ':(exclude)plugins/box'
+git diff a220153^ a220153 -- src plugins ':(exclude)plugins/box'
+```
+
+[回放目录](transcript/) 保存 Phase 1 §6、§6.1 版本 B，以及包含 `stats` 和 `dir` 的会话输入。预期输出及 SVG 单独存放。测试在同一临时目录、同一插件集合和顺序下运行两种装配，比较进程输出与 SVG 字节。基础会话和 help 在关闭可选插件后与从 `final` 构建的 CLI 输出对比。Box 示例沿用本仓库的 `undone:` 回执格式，并显示当前选用的树标签。全量测试另覆盖坏配置、模块缺失、无默认导出、清单不符、求值及激活失败、重复注册、属性失败回滚、缺少必需子件和保存后撤销状态。
+
+`node scripts/metrics.mjs final p2` 重算 CLI 文件清单、行数与圈复杂度。VS Code 扩展与 DeepSeek Harness 插件在此前的工作区交付。
+
+## Phase 1 · 原项目报告
+
 仓库地址：[https://github.com/SharkerSwag/lab1-svg-editor](https://github.com/SharkerSwag/lab1-svg-editor)
 
 提交版本：[`final`](https://github.com/SharkerSwag/lab1-svg-editor/tree/final)　整理日期：2026-10-24

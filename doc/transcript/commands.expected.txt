@@ -1,0 +1,29 @@
+svg-editor 0.1 — type 'help' for commands
+[DIR]  docs
+[DIR]  plugins
+[FILE]  .fixture
+[FILE]  other.svg
+[FILE]  sample.svg
+canvas 800x600 created
+(total 0, containers 0)
+box#b created (g#b + rect#b-rect + text#b-label)
+g#empty created
+rect: 1  text: 1  (total 2, containers 2)
+saved to sample.svg (4 elements)
+box#b fill propagated to b-rect
+svg (800x600) *
+├── g#b (box) *
+│   ├── rect#b-rect x=0 y=0 w=50 h=40 fill=red *
+│   └── text#b-label (20,25) "测试"
+└── g#empty
+undone: box#b fill propagated to b-rect
+svg (800x600)
+├── g#b (box)
+│   ├── rect#b-rect x=0 y=0 w=50 h=40 fill=#4a90d9
+│   └── text#b-label (20,25) "测试"
+└── g#empty
+[DIR]  docs
+[DIR]  plugins
+[FILE]  .fixture
+[FILE]  other.svg
+[FILE]  sample.svg

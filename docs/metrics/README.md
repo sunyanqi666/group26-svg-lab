@@ -7,8 +7,8 @@
 | 归属 | 基线行数 | 当前行数 | 行数增量 | 基线复杂度 | 当前复杂度 | 复杂度增量 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 内核 | 1258 | 1422 | 164 | 344 | 417 | 73 |
-| 装配处 | 822 | 946 | 124 | 253 | 307 | 54 |
-| 插件 | 0 | 59 | 59 | 0 | 14 | 14 |
+| 装配处 | 822 | 950 | 128 | 253 | 307 | 54 |
+| 插件 | 0 | 253 | 253 | 0 | 78 | 78 |
 
 内核负责命令分发、模型和历史，装配处负责启动、配置加载、终端和 SVG I/O，插件负责具体扩展实现。逐文件结果如下。
 
@@ -92,7 +92,20 @@
 
 | 归属 | 文件 | 非空行 | 圈复杂度 |
 | --- | --- | ---: | ---: |
+| 插件 | `plugins/box/BoxAttributes.ts` | 18 | 8 |
+| 插件 | `plugins/box/BoxProvider.ts` | 25 | 2 |
+| 插件 | `plugins/box/BoxShape.ts` | 32 | 19 |
+| 插件 | `plugins/box/BoxTypeLabel.ts` | 8 | 2 |
+| 插件 | `plugins/box/index.ts` | 13 | 1 |
 | 插件 | `plugins/builtin-shapes/index.ts` | 59 | 14 |
+| 插件 | `plugins/dir/DirCommand.ts` | 22 | 12 |
+| 插件 | `plugins/dir/DirectoryAccess.ts` | 7 | 0 |
+| 插件 | `plugins/dir/NodeDirectoryAccess.ts` | 10 | 2 |
+| 插件 | `plugins/dir/index.ts` | 8 | 2 |
+| 插件 | `plugins/modified-star/ModifiedStar.ts` | 11 | 6 |
+| 插件 | `plugins/modified-star/index.ts` | 7 | 1 |
+| 插件 | `plugins/stats/StatsCommand.ts` | 26 | 7 |
+| 插件 | `plugins/stats/index.ts` | 7 | 2 |
 | 装配处 | `scripts/copy-plugin-manifests.mjs` | 8 | 2 |
 | 内核 | `src/application/CommandRegistry.ts` | 24 | 8 |
 | 内核 | `src/application/EditorApplication.ts` | 12 | 4 |
@@ -150,7 +163,7 @@
 | 装配处 | `src/io/Translation.ts` | 26 | 10 |
 | 装配处 | `src/io/XmlEscaper.ts` | 15 | 4 |
 | 装配处 | `src/io/XmlValidator.ts` | 40 | 20 |
-| 装配处 | `src/main.ts` | 102 | 21 |
+| 装配处 | `src/main.ts` | 106 | 21 |
 | 内核 | `src/model/AttributeHandler.ts` | 9 | 0 |
 | 内核 | `src/model/Circle.ts` | 27 | 7 |
 | 内核 | `src/model/CliShapeInput.ts` | 13 | 7 |

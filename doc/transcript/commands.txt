@@ -1,0 +1,12 @@
+dir
+init
+stats
+create box b 0 0 50 40 "测试"
+create g empty
+stats
+save sample.svg
+set b fill red
+tree
+undo
+tree
+dir

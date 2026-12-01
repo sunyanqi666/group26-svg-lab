@@ -1,0 +1,63 @@
+@startuml
+title SVG Editor · Phase 1 → Phase 2
+left to right direction
+skinparam packageStyle rectangle
+
+package "Phase 1 · final" {
+  [main / REPL] as oldMain
+  [CommandRegistry] as oldCommands
+  [ShapeFactory / 类型分支] as oldFactory
+  [具体图形] as oldShapes
+  [SVG I/O] as oldIO
+  [EditorSession / History] as oldHistory
+  oldMain --> oldCommands
+  oldCommands --> oldHistory
+  oldCommands --> oldFactory
+  oldIO --> oldFactory
+  oldFactory --> oldShapes
+}
+
+package "Phase 2 · p2" {
+  package "装配处" {
+    [main / CLI] as newMain
+    [PluginLoader] as loader
+    [SVG I/O] as newIO
+  }
+  package "内核" {
+    [PluginRegistry] as registry
+    [ShapeProvider] as shapePort
+    [Command] as commandPort
+    [TreeDecorator] as decoratorPort
+    [AttributeHandler] as attributePort
+    [ShapeFactory] as factory
+    [CommandRegistry] as commands
+    [TreeRenderer] as tree
+    [SetEdit / SnapshotEdit] as edit
+  }
+  package "插件" {
+    [builtin-shapes] as builtin
+    [stats / dir] as readOnly
+    [box] as box
+    [modified-star] as star
+  }
+  newMain --> loader
+  newMain --> commands
+  newMain --> newIO
+  loader --> registry
+  newIO --> factory
+  registry --> shapePort
+  registry --> commandPort
+  registry --> decoratorPort
+  registry --> attributePort
+  factory --> shapePort
+  commands --> commandPort
+  tree --> decoratorPort
+  edit --> attributePort
+  builtin ..|> shapePort
+  readOnly ..|> commandPort
+  box ..|> shapePort
+  box ..|> attributePort
+  box ..|> decoratorPort
+  star ..|> decoratorPort
+}
+@enduml

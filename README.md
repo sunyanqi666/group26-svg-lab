@@ -1,5 +1,7 @@
 # Lab1 SVG 编辑器
 
+Phase 2 的 CLI 已支持代码和配置两种装配方式，可启用 `stats`、`dir`、复合图形 `box` 和树标签。安装、兼容模式、验收与设计记录见[实验报告](doc/README.md#phase-2--cli-插件式重构)。
+
 高级软件课程的个人 Lab。用 TypeScript 实现，通过命令行创建、编辑和保存 SVG，也可以同时打开浏览器看图。
 
 仓库：[SharkerSwag/lab1-svg-editor](https://github.com/SharkerSwag/lab1-svg-editor) · 提交版本：[`final`](https://github.com/SharkerSwag/lab1-svg-editor/tree/final)
@@ -61,7 +63,7 @@ npm run demo:full
 
 `npm test` 包含 95 项测试。`demo:svg` 在 output/ 下生成修改前后的流程图；`demo:full` 回放题目会话，其中祖孙冲突和保存后 undo 是两条预期错误。
 
-已实现本阶段要求的十九条命令，以及 rect、circle、ellipse、line、text 和 g 六种图形。题目第 3 节和第 4.4 节明确将 box 与插件化列为后续阶段内容。外部 SVG 的导入约定写在实验报告里。
+Phase 1 的十九条命令和六种图形由内置能力提供。Phase 2 通过扩展点增加 box 等可选功能。外部 SVG 的导入约定写在实验报告里。
 
 ## 文档
 
