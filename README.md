@@ -1,4 +1,8 @@
-# SVG Editor · Lab1 Phase 1
+# SVG Editor · Lab 1
+
+Phase 2 的 VS Code 扩展为 SVG 文件添加标记和源码大纲，DeepSeek Harness 插件供智能体查询 SVG 结构。[VS Code 扩展与实验记录](doc/README.md#vs-code-扩展实践) · [DeepSeek Harness 插件与示例](dsh-plugin/README.md)
+
+## Phase 1 命令行编辑器
 
 使用 TypeScript 实现的面向对象 SVG 命令行编辑器。通过终端创建和编辑图形，维护嵌套分组，并将结果保存为浏览器可直接显示的 SVG 文件。
 
