@@ -5,6 +5,7 @@ import { ShapeFactory } from './model/ShapeFactory.js';
 import { SvgReader } from './io/SvgReader.js';
 import stats from '../plugins/stats/index.js';
 import dir from '../plugins/dir/index.js';
+import box from '../plugins/box/index.js';
 import builtinShapes from '../plugins/builtin-shapes/index.js';
 import { CommandRegistry } from './application/CommandRegistry.js';
 import { EditorApplication } from './application/EditorApplication.js';
@@ -37,7 +38,7 @@ import { LivePreview } from './io/LivePreview.js';
 import { BrowserLauncher } from './io/BrowserLauncher.js';
 import { CommandFile } from './io/CommandFile.js';
 
-const optionalPlugins: readonly Plugin[] = [stats, dir];
+const optionalPlugins: readonly Plugin[] = [stats, dir, box];
 const extensions = new PluginRegistry(() => session.document.clone());
 const factory = new ShapeFactory(extensions.shapes);
 const storage = new FileDocumentStorage(new SvgReader(factory));
