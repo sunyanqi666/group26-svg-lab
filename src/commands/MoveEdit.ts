@@ -9,6 +9,6 @@ export class MoveEdit extends SnapshotEdit {
   protected apply(document: SvgDocument): string {
     const shape = document.shape(this.id);
     document.replace(this.id, shape.moved(this.dx, this.dy));
-    return `${shape.label} moved by (${this.dx},${this.dy})`;
+    return `${shape.editLabel} moved by (${this.dx},${this.dy})`;
   }
 }

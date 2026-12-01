@@ -2,7 +2,7 @@ import { DOMParser, type Element, type Node } from '@xmldom/xmldom';
 import type { LoadedDocument } from '../model/LoadedDocument.js';
 import { Numbers } from '../model/Numbers.js';
 import { Shape } from '../model/Shape.js';
-import { ShapeFactory } from '../model/ShapeFactory.js';
+import type { ShapeFactory } from '../model/ShapeFactory.js';
 import { SvgDocument } from '../model/SvgDocument.js';
 import { Translation } from './Translation.js';
 import { XmlValidator } from './XmlValidator.js';
@@ -11,7 +11,7 @@ export class SvgReader {
   private readonly svgNamespace = 'http://www.w3.org/2000/svg';
   private readonly metadata = new Set(['title', 'desc', 'metadata']);
 
-  constructor(private readonly factory = new ShapeFactory()) {}
+  constructor(private readonly factory: ShapeFactory) {}
 
   read(xml: string): LoadedDocument {
     const validator = new XmlValidator();
@@ -90,21 +90,21 @@ export class SvgReader {
     const translation = parentTranslation.combined(Translation.parse(explicit.get('transform') ?? ''));
     const content = Array.from(element.childNodes).filter((node) => node.nodeType === 3 || node.nodeType === 4)
       .map((node) => node.nodeValue ?? '').join('');
-    let shape = this.factory.fromSvg(this.tag(element), ids.get(element)!, attributes, content);
+    const tag = this.tag(element);
+    const elements = this.elements(element);
+    const children = elements.map(child => this.readShape(child, ids, translation, new Map(), warnings));
+    let shape = this.factory.fromSvg(tag, ids.get(element)!, attributes, content, children);
     const allowed = new Set(['id', 'fill', 'stroke', 'stroke-width', 'transform', ...shape.geometry.keys(), ...Shape.presentationNames]);
     for (const [name, value] of attributes) {
       if (Shape.presentationNames.has(name)) { shape = shape.withPresentation(name, value); }
       else if (name === 'data-kind') {
-        warnings.push(`warning: ${shape.label} data-kind=${JSON.stringify(value)} loaded as ordinary ${shape.tag}`);
+        if (!this.factory.supportsMarker(tag, value)) {
+          warnings.push(`warning: ${shape.label} data-kind=${JSON.stringify(value)} loaded as ordinary ${shape.tag}`);
+        }
       } else if (!allowed.has(name)) { throw new Error(`unsupported attribute: ${name}`); }
     }
-    const children = this.elements(element);
     if (shape.text === undefined) { this.checkContainerText(element); }
-    if (children.length > 0) {
-      const group = shape.asGroup();
-      for (const child of children) { group.insert(this.readShape(child, ids, translation, new Map(), warnings)); }
-      return group;
-    }
+    if (children.length > 0) { return shape; }
     return translation.dx === 0 && translation.dy === 0 ? shape : shape.moved(translation.dx, translation.dy);
   }
 

@@ -1,8 +1,11 @@
+import type { ShapeProvider } from '../model/ShapeProvider.js';
 import type { Command } from './Command.js';
 
 export class HelpCommand implements Command {
   readonly name = 'help';
   readonly syntax = 'help';
+
+  constructor(private readonly shapes: readonly ShapeProvider[] = [], private readonly extensions: readonly Command[] = []) {}
 
   execute(parameters: readonly string[]): string {
     if (parameters.length !== 0) {
@@ -16,12 +19,7 @@ export class HelpCommand implements Command {
       '  canvas [w] [h]',
       '  save [file.svg]',
       '  create <type> <id> [params...] [in <containerId>]',
-      '    rect <id> <x> <y> <w> <h> [fill]',
-      '    circle <id> <cx> <cy> <r> [fill]',
-      '    ellipse <id> <cx> <cy> <rx> <ry> [fill]',
-      '    line <id> <x1> <y1> <x2> <y2> [stroke]',
-      '    text <id> <x> <y> "content"',
-      '    g <id>',
+      ...this.shapes.map(shape => '    ' + shape.syntax.replace(/^create /u, '')),
       '  tree [id]',
       '  show <id>',
       '  undo',
@@ -36,6 +34,7 @@ export class HelpCommand implements Command {
       '  front <id>',
       '  back <id>',
       '  read <file.svg>',
+      ...this.extensions.map(command => '  ' + command.syntax),
       'Preview: save drawing.svg, then open drawing.svg in a browser.',
       '实时看图：普通终端运行 npm start，或 npm run cli -- --preview。',
       '快捷键：↑/↓ 历史、Tab 补全命令；退出前请 save。',

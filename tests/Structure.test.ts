@@ -1,9 +1,9 @@
+import { standardCreate } from './StandardAssembly.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EditorSession } from '../src/application/EditorSession.js';
 import { AddToCommand } from '../src/commands/AddToCommand.js';
 import { BackCommand } from '../src/commands/BackCommand.js';
-import { CreateCommand } from '../src/commands/CreateCommand.js';
 import { FrontCommand } from '../src/commands/FrontCommand.js';
 import { GroupCommand } from '../src/commands/GroupCommand.js';
 import { InitCommand } from '../src/commands/InitCommand.js';
@@ -13,7 +13,7 @@ import { SvgSerializer } from '../src/io/SvgSerializer.js';
 test('group preserves document order rather than argument order and uses earliest sibling position', () => {
   const session = new EditorSession();
   new InitCommand(session).execute([]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   create.execute(['g', 'outer']);
   for (const id of ['a', 'b', 'c', 'd']) { create.execute(['g', id, 'in', 'outer']); }
   const before = new SvgSerializer().serialize(session.document);
@@ -29,7 +29,7 @@ test('group preserves document order rather than argument order and uses earlies
 test('cross-parent grouping uses lowest common parent and original preorder, preserving geometry', () => {
   const session = new EditorSession();
   new InitCommand(session).execute([]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   create.execute(['g', 'outer']);
   create.execute(['g', 'left', 'in', 'outer']);
   create.execute(['g', 'right', 'in', 'outer']);
@@ -54,7 +54,7 @@ test('cross-parent grouping uses lowest common parent and original preorder, pre
 test('group can contain a whole subtree and unrelated root, but rejects ancestor conflicts atomically', () => {
   const session = new EditorSession();
   new InitCommand(session).execute([]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   create.execute(['g', 'g']);
   create.execute(['g', 'child', 'in', 'g']);
   create.execute(['g', 'other']);
@@ -78,7 +78,7 @@ test('group can contain a whole subtree and unrelated root, but rejects ancestor
 test('ungroup promotes children at exactly the old position and is a single reversible command', () => {
   const session = new EditorSession();
   new InitCommand(session).execute([]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   create.execute(['g', 'outer']);
   for (const id of ['before', 'inner', 'after']) { create.execute(['g', id, 'in', 'outer']); }
   create.execute(['g', 'a', 'in', 'inner']);
@@ -98,7 +98,7 @@ test('ungroup promotes children at exactly the old position and is a single reve
 test('ungroup follows the special top-level prohibition and rejects leaves without changing history', () => {
   const session = new EditorSession();
   new InitCommand(session).execute([]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   create.execute(['g', 'scene']);
   create.execute(['circle', 'leaf', '1', '2', '3']);
   const ungroup = new UngroupCommand(session);
@@ -112,7 +112,7 @@ test('ungroup follows the special top-level prohibition and rejects leaves witho
 test('addto moves a subtree to the end, including a child already in the same container', () => {
   const session = new EditorSession();
   new InitCommand(session).execute([]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   create.execute(['g', 'source']);
   create.execute(['g', 'nested', 'in', 'source']);
   create.execute(['g', 'leaf', 'in', 'nested']);
@@ -133,7 +133,7 @@ test('addto moves a subtree to the end, including a child already in the same co
 test('addto rejects self/descendant cycles and invalid containers while preserving redo', () => {
   const session = new EditorSession();
   new InitCommand(session).execute([]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   create.execute(['g', 'g']);
   create.execute(['g', 'nested', 'in', 'g']);
   create.execute(['circle', 'c', '1', '2', '3']);
@@ -153,7 +153,7 @@ test('addto rejects self/descendant cycles and invalid containers while preservi
 test('front/back change only sibling SVG paint order and undo restores it', () => {
   const session = new EditorSession();
   new InitCommand(session).execute([]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   for (const id of ['a', 'b', 'c']) { create.execute(['g', id]); }
   create.execute(['g', 'x', 'in', 'b']);
   create.execute(['g', 'y', 'in', 'b']);

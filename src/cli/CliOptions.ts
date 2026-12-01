@@ -6,6 +6,8 @@ export class CliOptions {
   readonly file: string | undefined;
   readonly copy: string | undefined;
   readonly script: string | undefined;
+  readonly config: string | undefined;
+  readonly builtinOnly: boolean;
   readonly help: boolean;
 
   constructor(args: readonly string[]) {
@@ -14,6 +16,7 @@ export class CliOptions {
       options: {
         preview: { type: 'boolean' }, 'no-open': { type: 'boolean' },
         file: { type: 'string' }, copy: { type: 'string' }, script: { type: 'string' },
+        config: { type: 'string' }, 'builtin-only': { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
     });
@@ -26,6 +29,9 @@ export class CliOptions {
     this.file = values.file;
     this.copy = values.copy;
     this.script = values.script;
+    this.config = values.config;
+    this.builtinOnly = values['builtin-only'] ?? false;
+    if (this.builtinOnly && this.config !== undefined) { throw new Error('--builtin-only and --config cannot be used together'); }
     this.help = values.help ?? false;
   }
 

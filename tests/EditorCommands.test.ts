@@ -1,10 +1,10 @@
+import { standardCreate } from './StandardAssembly.js';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { EditorSession } from '../src/application/EditorSession.js';
 import { CanvasCommand } from '../src/commands/CanvasCommand.js';
-import { CreateCommand } from '../src/commands/CreateCommand.js';
 import { HelpCommand } from '../src/commands/HelpCommand.js';
 import { InitCommand } from '../src/commands/InitCommand.js';
 import { RedoCommand } from '../src/commands/RedoCommand.js';
@@ -26,7 +26,7 @@ test('init supports defaults, width-only, explicit floating dimensions and reset
   const init = new InitCommand(session);
   assert.equal(init.execute([]), 'canvas 800x600 created');
   assert.equal(init.execute(['400']), 'canvas 400x600 created');
-  new CreateCommand(session).execute(['g', 'old']);
+  standardCreate(session).execute(['g', 'old']);
   assert.equal(init.execute(['400.5', '300']), 'canvas 400.5x300 created');
   assert.equal(session.document.size, 0);
   assert.throws(() => session.undo(), /undo not allowed after io command/u);
@@ -36,7 +36,7 @@ test('init supports defaults, width-only, explicit floating dimensions and reset
 test('tree and show display nested geometry, styles, content and parents', () => {
   const session = new EditorSession();
   new InitCommand(session).execute([]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   create.execute(['g', 'scene']);
   assert.equal(create.execute(['rect', 'r', '1', '2', '3', '4', '#eee', 'in', 'scene']), 'rect#r created in g#scene');
   create.execute(['text', 't', '5', '6', '中文 in #fff', 'in', 'scene']);
@@ -58,7 +58,7 @@ test('tree and show display nested geometry, styles, content and parents', () =>
 test('failed creates leave tree and redo history intact, including invalid parent targets', () => {
   const session = new EditorSession();
   new InitCommand(session).execute([]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   create.execute(['g', 'g']);
   create.execute(['circle', 'leaf', '0', '0', '1']);
   create.execute(['rect', 'r', '1', '2', '3', '4', 'in', 'g']);
@@ -91,7 +91,7 @@ test('failed init and canvas edits preserve the document, dimensions and redo hi
   const session = new EditorSession();
   const init = new InitCommand(session);
   init.execute(['400', '300']);
-  new CreateCommand(session).execute(['g', 'g']);
+  standardCreate(session).execute(['g', 'g']);
   session.undo();
   const document = session.document;
   const canvas = new CanvasCommand(session);
@@ -109,7 +109,7 @@ test('failed init and canvas edits preserve the document, dimensions and redo hi
 test('display commands do not affect history; successful canvas resize creates a barrier', () => {
   const session = new EditorSession();
   new InitCommand(session).execute([]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   create.execute(['g', 'g']);
   const canvas = new CanvasCommand(session);
   canvas.execute([]);
@@ -133,7 +133,7 @@ test('display commands do not affect history; successful canvas resize creates a
 test('successful edit clears redo while malformed undo/redo commands do not consume history', () => {
   const session = new EditorSession();
   new InitCommand(session).execute([]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   create.execute(['g', 'first']);
   create.execute(['g', 'second']);
   const undo = new UndoCommand(session);
@@ -151,7 +151,7 @@ test('successful edit clears redo while malformed undo/redo commands do not cons
 test('nested creation can be completely undone and redone without losing child order', () => {
   const session = new EditorSession();
   new InitCommand(session).execute([]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   create.execute(['g', 'outer']);
   create.execute(['g', 'inner', 'in', 'outer']);
   create.execute(['text', 't', '1', '2', '', 'in', 'inner']);
@@ -171,7 +171,7 @@ test('nested creation can be completely undone and redone without losing child o
 test('unknown tree/show targets fail without consuming the latest creation', () => {
   const session = new EditorSession();
   new InitCommand(session).execute([]);
-  new CreateCommand(session).execute(['g', 'g']);
+  standardCreate(session).execute(['g', 'g']);
   assert.throws(() => new TreeCommand(session).execute(['missing']), /no such shape: missing/u);
   assert.throws(() => new ShowCommand(session).execute(['missing']), /no such shape: missing/u);
   session.undo();

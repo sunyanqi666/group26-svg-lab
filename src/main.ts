@@ -1,3 +1,9 @@
+import type { Plugin } from './application/PluginContext.js';
+import { PluginRegistry } from './application/PluginRegistry.js';
+import { PluginLoader } from './host/PluginLoader.js';
+import { ShapeFactory } from './model/ShapeFactory.js';
+import { SvgReader } from './io/SvgReader.js';
+import builtinShapes from '../plugins/builtin-shapes/index.js';
 import { CommandRegistry } from './application/CommandRegistry.js';
 import { EditorApplication } from './application/EditorApplication.js';
 import { EditorSession } from './application/EditorSession.js';
@@ -29,35 +35,46 @@ import { LivePreview } from './io/LivePreview.js';
 import { BrowserLauncher } from './io/BrowserLauncher.js';
 import { CommandFile } from './io/CommandFile.js';
 
-const storage = new FileDocumentStorage();
-const session = new EditorSession(storage);
-const registry = new CommandRegistry([
-  new HelpCommand(),
+const optionalPlugins: readonly Plugin[] = [];
+const extensions = new PluginRegistry(() => session.document.clone());
+const factory = new ShapeFactory(extensions.shapes);
+const storage = new FileDocumentStorage(new SvgReader(factory));
+const session: EditorSession = new EditorSession(storage);
+const builtinCommands = [
+  new HelpCommand(extensions.shapes, extensions.commands),
   new InitCommand(session),
   new CanvasCommand(session),
   new SaveCommand(session),
   new ReadCommand(session),
-  new CreateCommand(session),
+  new CreateCommand(session, factory),
   new MoveCommand(session),
   new ScaleCommand(session),
-  new SetCommand(session),
+  new SetCommand(session, extensions.attributes),
   new DeleteCommand(session),
   new GroupCommand(session),
   new UngroupCommand(session),
   new AddToCommand(session),
   new FrontCommand(session),
   new BackCommand(session),
-  new TreeCommand(session),
+  new TreeCommand(session, extensions.decorators),
   new ShowCommand(session),
   new UndoCommand(session),
   new RedoCommand(session),
-]);
-const application = new EditorApplication(registry);
+];
+extensions.reserveCommands(builtinCommands);
 let preview: LivePreview | undefined;
 try {
   const options = new CliOptions(process.argv.slice(2));
   if (options.help) { process.stdout.write(options.usage + '\n'); }
   else {
+    const loader = new PluginLoader(extensions, message => process.stderr.write(message + '\n'));
+    await loader.code(builtinShapes);
+    if (!options.builtinOnly) {
+      if (options.config !== undefined) { await loader.config(options.config); }
+      else { for (const plugin of optionalPlugins) { await loader.code(plugin); } }
+    }
+    const registry = new CommandRegistry([...builtinCommands, ...extensions.commands]);
+    const application = new EditorApplication(registry);
     if (options.file !== undefined) { process.stdout.write(registry.execute('read', [options.file]) + '\n'); }
     if (options.copy !== undefined) {
       const loaded = storage.read(options.copy);

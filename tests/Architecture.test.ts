@@ -8,6 +8,7 @@ const sources = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter
 
 test('production imports follow the documented package dependency directions', () => {
   const allowed: Readonly<Record<string, ReadonlySet<string>>> = {
+    host: new Set(['host', 'application']),
     cli: new Set(['cli', 'application']),
     application: new Set(['application', 'commands', 'model']),
     commands: new Set(['commands', 'model']),
@@ -24,20 +25,20 @@ test('production imports follow the documented package dependency directions', (
         const target = relative(resolve('src'), resolve(dirname(path), dependency)).replaceAll('\\', '/').split('/')[0]!;
         assert.ok(allowed[module]!.has(target), `${path} may not depend on ${target}`);
       } else {
-        assert.ok(module === 'io' || (module === 'cli' && dependency.startsWith('node:')), `${path} has unexpected external dependency ${dependency}`);
+        assert.ok(module === 'io' || ((module === 'cli' || module === 'host') && dependency.startsWith('node:')), `${path} has unexpected external dependency ${dependency}`);
       }
     }
   }
 });
 
-test('production classes are one per matching file, with type switches confined to ShapeFactory', () => {
+test('production classes are one per matching file, without type switches', () => {
   for (const path of sources) {
     const source = readFileSync(path, 'utf8');
     const classes = [...source.matchAll(/^(?:export\s+)?(?:abstract\s+)?class\s+(\w+)/gmu)];
     assert.ok(classes.length <= 1, `${path} contains multiple classes`);
     for (const declaration of classes) { assert.equal(declaration[1], basename(path, '.ts')); }
     assert.doesNotMatch(source, /^(?:export\s+)?(?:async\s+)?function\s+/mu, `${path} contains a free top-level function`);
-    if (/\bswitch\s*\(/u.test(source)) { assert.equal(basename(path), 'ShapeFactory.ts'); }
+    assert.doesNotMatch(source, /\bswitch\s*\(/u, path);
   }
 });
 

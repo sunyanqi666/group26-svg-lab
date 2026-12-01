@@ -1,3 +1,4 @@
+import { standardReader, standardStorage, standardCreate } from './StandardAssembly.js';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,7 +10,6 @@ import { EditorSession } from '../src/application/EditorSession.js';
 import { AddToCommand } from '../src/commands/AddToCommand.js';
 import { BackCommand } from '../src/commands/BackCommand.js';
 import { CanvasCommand } from '../src/commands/CanvasCommand.js';
-import { CreateCommand } from '../src/commands/CreateCommand.js';
 import { DeleteCommand } from '../src/commands/DeleteCommand.js';
 import { FrontCommand } from '../src/commands/FrontCommand.js';
 import { GroupCommand } from '../src/commands/GroupCommand.js';
@@ -25,8 +25,6 @@ import { ShowCommand } from '../src/commands/ShowCommand.js';
 import { TreeCommand } from '../src/commands/TreeCommand.js';
 import { UndoCommand } from '../src/commands/UndoCommand.js';
 import { UngroupCommand } from '../src/commands/UngroupCommand.js';
-import { FileDocumentStorage } from '../src/io/FileDocumentStorage.js';
-import { SvgReader } from '../src/io/SvgReader.js';
 import { SvgSerializer } from '../src/io/SvgSerializer.js';
 import type { Shape } from '../src/model/Shape.js';
 import type { SvgDocument } from '../src/model/SvgDocument.js';
@@ -40,9 +38,9 @@ for (const seed of [1, 42, 20261019, 0xdeadbeef]) {
     const file = join(directory, '已保存的图.svg');
     const invalid = join(directory, 'invalid.svg');
     writeFileSync(invalid, '<svg><g></svg>');
-    const session = new EditorSession(new FileDocumentStorage());
+    const session = new EditorSession(standardStorage());
     const app = new EditorApplication(new CommandRegistry([
-      new InitCommand(session), new CreateCommand(session), new DeleteCommand(session),
+      new InitCommand(session), standardCreate(session), new DeleteCommand(session),
       new MoveCommand(session), new ScaleCommand(session), new SetCommand(session),
       new GroupCommand(session), new UngroupCommand(session), new AddToCommand(session),
       new FrontCommand(session), new BackCommand(session), new TreeCommand(session),
@@ -50,7 +48,7 @@ for (const seed of [1, 42, 20261019, 0xdeadbeef]) {
       new SaveCommand(session), new ReadCommand(session), new UndoCommand(session), new RedoCommand(session),
     ]));
     const serializer = new SvgSerializer();
-    const reader = new SvgReader();
+    const reader = standardReader();
     const snapshot = (): string => serializer.serialize(session.document);
     let randomState = seed;
     const random = (limit: number): number => {

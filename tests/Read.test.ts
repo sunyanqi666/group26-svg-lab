@@ -1,3 +1,4 @@
+import { standardFactory, standardReader, standardStorage, standardCreate } from './StandardAssembly.js';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -5,19 +6,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { EditorSession } from '../src/application/EditorSession.js';
-import { CreateCommand } from '../src/commands/CreateCommand.js';
 import { InitCommand } from '../src/commands/InitCommand.js';
 import { ReadCommand } from '../src/commands/ReadCommand.js';
 import { SaveCommand } from '../src/commands/SaveCommand.js';
-import { FileDocumentStorage } from '../src/io/FileDocumentStorage.js';
-import { SvgReader } from '../src/io/SvgReader.js';
 import { SvgSerializer } from '../src/io/SvgSerializer.js';
 import { Group } from '../src/model/Group.js';
-import { ShapeFactory } from '../src/model/ShapeFactory.js';
 import { SvgDocument } from '../src/model/SvgDocument.js';
 
 test('assignment other.svg imports seven elements with exactly one missing-id warning', () => {
-  const loaded = new SvgReader().read(readFileSync('examples/other.svg', 'utf8'));
+  const loaded = standardReader().read(readFileSync('examples/other.svg', 'utf8'));
   assert.deepEqual(loaded.warnings, ['warning: assigned id rect1 to unnamed <rect>']);
   assert.equal(loaded.document.size, 7);
   assert.equal(loaded.document.width, 400);
@@ -27,7 +24,7 @@ test('assignment other.svg imports seven elements with exactly one missing-id wa
 });
 
 test('missing ids reserve all explicit ids before allocating per-tag numbers', () => {
-  const loaded = new SvgReader().read('<svg><rect/><rect id="rect1"/><g><circle/></g><rect/></svg>');
+  const loaded = standardReader().read('<svg><rect/><rect id="rect1"/><g><circle/></g><rect/></svg>');
   assert.deepEqual(loaded.document.children.map((shape) => shape.id), ['rect2', 'rect1', 'g1', 'rect3']);
   assert.equal(loaded.document.parentOf('circle1'), 'g1');
   assert.deepEqual(loaded.warnings, [
@@ -42,7 +39,7 @@ test('missing ids reserve all explicit ids before allocating per-tag numbers', (
 
 test('all six types round-trip Unicode, XML metacharacters, geometry, styles and tree order', () => {
   const document = new SvgDocument(400.5, 300.25);
-  const factory = new ShapeFactory();
+  const factory = standardFactory();
   document.add(new Group('g').withAttribute('fill', 'blue').withPresentation('font-family', 'Microsoft YaHei'));
   const shapes = [
     factory.create('rect', 'r&"', ['-1.5', '2.5', '3', '4', '#abc']).withAttribute('stroke-width', '2'),
@@ -54,7 +51,7 @@ test('all six types round-trip Unicode, XML metacharacters, geometry, styles and
   ];
   for (const shape of shapes) { document.add(shape, 'g'); }
   const serializer = new SvgSerializer();
-  const loaded = new SvgReader().read(serializer.serialize(document));
+  const loaded = standardReader().read(serializer.serialize(document));
   assert.deepEqual(loaded.warnings, []);
   assert.equal(loaded.document.size, document.size);
   assert.deepEqual(loaded.document.shape('g').children.map((shape) => shape.id), shapes.map((shape) => shape.id));
@@ -69,7 +66,7 @@ test('all six types round-trip Unicode, XML metacharacters, geometry, styles and
 });
 
 test('read accepts namespaces, comments, CDATA, px units and viewBox-based canvas dimensions', () => {
-  const loaded = new SvgReader().read(`
+  const loaded = standardReader().read(`
     <s:svg xmlns:s="http://www.w3.org/2000/svg" viewBox="0,0,400,300">
       <s:title>Title metadata</s:title><!-- comment -->
       <s:rect id="r" width="10px" height="20px" stroke-width="2px"/>
@@ -83,7 +80,7 @@ test('read accepts namespaces, comments, CDATA, px units and viewBox-based canva
 });
 
 test('root presentation inheritance and nested translates retain visual positions and font attributes', () => {
-  const loaded = new SvgReader().read(`
+  const loaded = standardReader().read(`
     <svg width="400" height="300" fill="blue" font-size="16" transform="translate(1,2)">
       <g id="g" transform="translate(10,20)">
         <rect id="r" x="1" y="2" width="3" height="4" transform="translate(-2,-3)"/>
@@ -101,14 +98,14 @@ test('root presentation inheritance and nested translates retain visual position
 });
 
 test('unknown composite markers degrade to ordinary g with a visible warning', () => {
-  const loaded = new SvgReader().read('<svg><g id="n" data-kind="box"><rect id="r" width="10" height="20"/></g></svg>');
+  const loaded = standardReader().read('<svg><g id="n" data-kind="box"><rect id="r" width="10" height="20"/></g></svg>');
   assert.equal(loaded.document.shape('n').tag, 'g');
   assert.equal(loaded.document.parentOf('r'), 'n');
   assert.match(loaded.warnings[0]!, /loaded as ordinary g/u);
 });
 
 test('reader rejects malformed or lossy imports rather than silently changing them', () => {
-  const reader = new SvgReader();
+  const reader = standardReader();
   const invalid = [
     '', '<root/>', '<svg><g></svg>', '<svg><rect id="a" id="b"/></svg>',
     '<svg><g id="a"/><rect id="a"/></svg>', '<svg><g id=""/></svg>',
@@ -133,13 +130,13 @@ test('successful read establishes a path, replaces the document and sets the his
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const file = join(directory, 'read.svg');
   writeFileSync(file, '<svg width="400" height="300"><g id="imported"/></svg>');
-  const session = new EditorSession(new FileDocumentStorage());
+  const session = new EditorSession(standardStorage());
   const output = new ReadCommand(session).execute([file]);
   assert.equal(output, `read ${file} (1 elements)`);
   assert.equal(session.associatedPath, file);
   assert.throws(() => session.undo(), /undo not allowed after io command/u);
   assert.throws(() => session.redo(), /undo not allowed after io command/u);
-  new CreateCommand(session).execute(['text', 't', '1', '2', 'new']);
+  standardCreate(session).execute(['text', 't', '1', '2', 'new']);
   new SaveCommand(session).execute([]);
   assert.match(readFileSync(file, 'utf8'), /new<\/text>/u);
 });
@@ -153,10 +150,10 @@ test('failed reads preserve the current document, path, history and barrier stat
   writeFileSync(file, '<svg><g id="original"/></svg>');
   writeFileSync(malformed, '<svg><g/></svg>garbage');
   writeFileSync(invalidUtf8, Buffer.from([0xff, 0xfe]));
-  const session = new EditorSession(new FileDocumentStorage());
+  const session = new EditorSession(standardStorage());
   const read = new ReadCommand(session);
   read.execute([file]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   create.execute(['g', 'redo']);
   session.undo();
   const before = new SvgSerializer().serialize(session.document);
@@ -183,12 +180,12 @@ test('actual CLI reads without init, emits warnings and saves back to the read p
   });
   assert.match(output, /warning: assigned id rect1 to unnamed <rect>/u);
   assert.match(output, /error: undo not allowed after io command/u);
-  const loaded = new SvgReader().read(readFileSync(file, 'utf8'));
+  const loaded = standardReader().read(readFileSync(file, 'utf8'));
   assert.equal(loaded.document.shape('t').text, '开始');
 });
 
 test('reader rejects invalid numeric XML references in text, attributes and ignored metadata', () => {
-  const reader = new SvgReader();
+  const reader = standardReader();
   for (const reference of ['&#0;', '&#x1;', '&#xD800;', '&#xFFFE;', '&#x110000;', '&#4294967361;']) {
     assert.throws(() => reader.read(`<svg><text id="t">${reference}</text></svg>`), /XML|character reference/u);
     assert.throws(() => reader.read(`<svg><g id="g" fill="${reference}"/></svg>`), /XML|character reference/u);
@@ -197,7 +194,7 @@ test('reader rejects invalid numeric XML references in text, attributes and igno
 });
 
 test('literal reference spelling in CDATA, comments and instructions remains valid text', () => {
-  const reader = new SvgReader();
+  const reader = standardReader();
   const loaded = reader.read('<?note &#0;?> <svg><!-- &#0; --><text id="t"><![CDATA[&#0; &#xD800;]]></text></svg>');
   assert.equal(loaded.document.shape('t').text, '&#0; &#xD800;');
   const characters = reader.read('<svg><text id="t">&#x1F600;&#13;&#10;&#9;&amp;#0;</text></svg>');
@@ -205,7 +202,7 @@ test('literal reference spelling in CDATA, comments and instructions remains val
 });
 
 test('reader rejects malformed active references and unescaped ampersands', () => {
-  const reader = new SvgReader();
+  const reader = standardReader();
   for (const invalid of ['&#-4294967231;', '&#+4294967361;', '&#;', '&#x;', '&#65', '&#x 41;', '&AMP;', 'A & B']) {
     assert.throws(() => reader.read(`<svg><text id="t">${invalid}</text></svg>`));
     assert.throws(() => reader.read(`<svg><g id="g" fill="${invalid}"/></svg>`));
@@ -219,9 +216,9 @@ test('a rejected character-reference import preserves the previous document and 
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const invalid = join(directory, 'invalid-reference.svg');
   writeFileSync(invalid, '<svg><text id="t">&#0;</text></svg>');
-  const session = new EditorSession(new FileDocumentStorage());
+  const session = new EditorSession(standardStorage());
   new InitCommand(session).execute([]);
-  new CreateCommand(session).execute(['g', 'keep']);
+  standardCreate(session).execute(['g', 'keep']);
   session.undo();
   const previous = session.document;
   assert.throws(() => session.read(invalid), /cannot read file/u);
@@ -232,7 +229,7 @@ test('a rejected character-reference import preserves the previous document and 
 });
 
 test('reader enforces its UTF-8 declaration contract without inspecting literal XML-looking text', () => {
-  const reader = new SvgReader();
+  const reader = standardReader();
   for (const encoding of ['ISO-8859-1', 'UTF-16', 'windows-1252']) {
     assert.throws(() => reader.read(`<?xml version="1.0" encoding="${encoding}"?><svg/>`), /UTF-8/u);
   }
@@ -249,9 +246,9 @@ test('an unsupported encoding declaration preserves document, path and pending r
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const file = join(directory, 'legacy.svg');
   writeFileSync(file, '<?xml version="1.0" encoding="ISO-8859-1"?><svg><text id="t">中文</text></svg>', 'utf8');
-  const session = new EditorSession(new FileDocumentStorage());
+  const session = new EditorSession(standardStorage());
   new InitCommand(session).execute([]);
-  new CreateCommand(session).execute(['g', 'keep']);
+  standardCreate(session).execute(['g', 'keep']);
   session.undo();
   const before = new SvgSerializer().serialize(session.document);
   assert.throws(() => session.read(file), /cannot read file: .*UTF-8/u);

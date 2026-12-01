@@ -6,10 +6,10 @@ import type { DocumentStorage } from '../model/DocumentStorage.js';
 import type { SvgDocument } from '../model/SvgDocument.js';
 import type { LoadedDocument } from '../model/LoadedDocument.js';
 import { SvgSerializer } from './SvgSerializer.js';
-import { SvgReader } from './SvgReader.js';
+import type { SvgReader } from './SvgReader.js';
 
 export class FileDocumentStorage implements DocumentStorage {
-  constructor(private readonly serializer = new SvgSerializer(), private readonly reader = new SvgReader()) {}
+  constructor(private readonly reader: SvgReader, private readonly serializer = new SvgSerializer()) {}
 
   read(file: string): LoadedDocument {
     let xml: string;

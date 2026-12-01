@@ -1,3 +1,4 @@
+import { standardFactory, standardStorage, standardCreate } from './StandardAssembly.js';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -5,18 +6,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { EditorSession } from '../src/application/EditorSession.js';
-import { CreateCommand } from '../src/commands/CreateCommand.js';
 import { InitCommand } from '../src/commands/InitCommand.js';
 import { SaveCommand } from '../src/commands/SaveCommand.js';
-import { FileDocumentStorage } from '../src/io/FileDocumentStorage.js';
 import { SvgSerializer } from '../src/io/SvgSerializer.js';
 import { XmlEscaper } from '../src/io/XmlEscaper.js';
-import { ShapeFactory } from '../src/model/ShapeFactory.js';
 import { SvgDocument } from '../src/model/SvgDocument.js';
 
 test('serializer preserves all six types, nesting, geometry, styles and escaped text', () => {
   const document = new SvgDocument(400.5, 300);
-  const factory = new ShapeFactory();
+  const factory = standardFactory();
   document.add(factory.create('g', 'scene', []));
   document.add(factory.create('rect', 'r', ['1', '2', '3', '4', 'red']), 'scene');
   document.add(factory.create('circle', 'c', ['1', '2', '3']));
@@ -46,9 +44,9 @@ test('XML escaping protects attributes and preserves XML-normalized whitespace',
 test('successful save associates its path and blocks history until a new edit', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'svg-save-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const session = new EditorSession(new FileDocumentStorage());
+  const session = new EditorSession(standardStorage());
   new InitCommand(session).execute([]);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   create.execute(['g', 'g']);
   const save = new SaveCommand(session);
   const file = join(directory, 'with spaces.svg');
@@ -70,12 +68,12 @@ test('successful save associates its path and blocks history until a new edit', 
 test('failed save retains the old path and redo; failed writes leave no temporary files', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'svg-save-failure-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const session = new EditorSession(new FileDocumentStorage());
+  const session = new EditorSession(standardStorage());
   new InitCommand(session).execute([]);
   const file = join(directory, 'good.svg');
   const save = new SaveCommand(session);
   save.execute([file]);
-  new CreateCommand(session).execute(['g', 'g']);
+  standardCreate(session).execute(['g', 'g']);
   session.undo();
   const original = readFileSync(file, 'utf8');
   const invalid = join(directory, 'missing', 'bad.svg');
@@ -94,9 +92,9 @@ test('invalid XML content does not truncate a previously saved file or clear his
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const file = join(directory, 'existing.svg');
   writeFileSync(file, 'original');
-  const session = new EditorSession(new FileDocumentStorage());
+  const session = new EditorSession(standardStorage());
   new InitCommand(session).execute([]);
-  new CreateCommand(session).execute(['text', 't', '0', '0', '\u0000']);
+  standardCreate(session).execute(['text', 't', '0', '0', '\u0000']);
   assert.throws(() => new SaveCommand(session).execute([file]), /cannot write file/u);
   assert.equal(readFileSync(file, 'utf8'), 'original');
   assert.equal(session.associatedPath, undefined);
@@ -123,9 +121,9 @@ test('an explicit export does not redirect later parameterless saves away from t
   const original = join(directory, 'original.svg');
   const exported = join(directory, 'exported.svg');
   writeFileSync(original, '<svg><g id="original"/></svg>');
-  const session = new EditorSession(new FileDocumentStorage());
+  const session = new EditorSession(standardStorage());
   session.read(original);
-  const create = new CreateCommand(session);
+  const create = standardCreate(session);
   const save = new SaveCommand(session);
   create.execute(['g', 'first']);
   save.execute([exported]);
@@ -141,13 +139,13 @@ test('an init-created document binds only its first successful save as the defau
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const first = join(directory, 'first.svg');
   const exported = join(directory, 'exported.svg');
-  const session = new EditorSession(new FileDocumentStorage());
+  const session = new EditorSession(standardStorage());
   new InitCommand(session).execute([]);
   const save = new SaveCommand(session);
   save.execute([first]);
   save.execute([exported]);
   assert.equal(session.associatedPath, first);
-  new CreateCommand(session).execute(['g', 'latest']);
+  standardCreate(session).execute(['g', 'latest']);
   save.execute([]);
   assert.match(readFileSync(first, 'utf8'), /id="latest"/u);
   assert.doesNotMatch(readFileSync(exported, 'utf8'), /id="latest"/u);

@@ -1,4 +1,4 @@
-import { ShapeFactory } from '../model/ShapeFactory.js';
+import type { ShapeFactory } from '../model/ShapeFactory.js';
 import type { Command } from './Command.js';
 import { CommandArguments } from './CommandArguments.js';
 import type { CommandContext } from './CommandContext.js';
@@ -8,7 +8,7 @@ export class CreateCommand implements Command {
   readonly name = 'create';
   readonly syntax = 'create <type> <id> [params...] [in <containerId>]';
 
-  constructor(private readonly context: CommandContext, private readonly factory = new ShapeFactory()) {}
+  constructor(private readonly context: CommandContext, private readonly factory: ShapeFactory) {}
 
   execute(parameters: readonly string[]): string {
     const document = this.context.document;

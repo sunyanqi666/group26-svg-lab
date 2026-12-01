@@ -31,6 +31,7 @@ export class StructureEditor {
 
   ungroup(id: string): void {
     const group = this.document.shape(id).asGroup();
+    if (!group.dissolvable) { throw new Error(`cannot ungroup composite shape: ${id}`); }
     const parent = this.document.parentOf(id);
     if (parent === undefined) { throw new Error(`cannot ungroup top-level container: ${id}`); }
     const insertion = this.document.positionOf(id);

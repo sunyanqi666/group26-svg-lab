@@ -18,6 +18,7 @@ export class SvgSerializer {
   private append(shape: Shape, indent: string, lines: string[]): void {
     const attributes = [
       `id="${this.escape.attribute(shape.id)}"`,
+      ...(shape.kind === shape.tag ? [] : [`data-kind="${this.escape.attribute(shape.kind)}"`]),
       ...Array.from(shape.geometry, ([name, value]) => `${name}="${value}"`),
       ...Array.from(shape.styles, ([name, value]) => `${name}="${this.escape.attribute(value)}"`),
       ...Array.from(shape.presentation, ([name, value]) => `${name}="${this.escape.attribute(value)}"`),

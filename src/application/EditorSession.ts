@@ -13,6 +13,7 @@ export class EditorSession implements CommandContext, DocumentView {
 
   constructor(private readonly storage?: DocumentStorage) {}
 
+  get savedDocument(): SvgDocument | undefined { return this.savedSnapshot?.clone(); }
   get associatedPath(): string | undefined { return this.filePath; }
   get currentDocument(): SvgDocument | undefined { return this.current?.clone(); }
   get hasUnsavedChanges(): boolean {

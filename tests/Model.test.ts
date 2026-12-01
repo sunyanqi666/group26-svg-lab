@@ -1,13 +1,13 @@
+import { standardFactory } from './StandardAssembly.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Circle } from '../src/model/Circle.js';
 import { Group } from '../src/model/Group.js';
 import { Rect } from '../src/model/Rect.js';
-import { ShapeFactory } from '../src/model/ShapeFactory.js';
 import { SvgDocument } from '../src/model/SvgDocument.js';
 
 test('factory creates all six types with precise geometry and optional styling', () => {
-  const factory = new ShapeFactory();
+  const factory = standardFactory();
   const shapes = [
     factory.create('rect', 'r', ['-1.5', '2e1', '0', '4', '#fff']),
     factory.create('circle', 'c', ['1', '2', '3']),
@@ -30,7 +30,7 @@ test('factory creates all six types with precise geometry and optional styling',
 });
 
 test('factory rejects unknown types, malformed numbers and incorrect arity', () => {
-  const factory = new ShapeFactory();
+  const factory = standardFactory();
   assert.throws(() => factory.create('box', 'b', []), /unknown shape type: box \(is the plugin loaded\?\)/u);
   for (const invalid of ['', ' ', 'NaN', 'Infinity', '1e999', '0x10', '1px']) {
     assert.throws(() => factory.create('circle', 'c', [invalid, '2', '3']), /finite number/u);

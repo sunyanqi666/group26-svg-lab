@@ -1,3 +1,4 @@
+import { standardReader, standardStorage, standardCreate } from './StandardAssembly.js';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,12 +13,9 @@ import { EditorSession } from '../src/application/EditorSession.js';
 import { Cli } from '../src/cli/Cli.js';
 import { CliOptions } from '../src/cli/CliOptions.js';
 import { CommandParser } from '../src/cli/CommandParser.js';
-import { CreateCommand } from '../src/commands/CreateCommand.js';
 import { HelpCommand } from '../src/commands/HelpCommand.js';
 import { InitCommand } from '../src/commands/InitCommand.js';
 import { MoveCommand } from '../src/commands/MoveCommand.js';
-import { FileDocumentStorage } from '../src/io/FileDocumentStorage.js';
-import { SvgReader } from '../src/io/SvgReader.js';
 import { Group } from '../src/model/Group.js';
 import { Rect } from '../src/model/Rect.js';
 import { SvgDocument } from '../src/model/SvgDocument.js';
@@ -50,11 +48,11 @@ test('unsaved state follows edits, exact undo to the saved snapshot, redo, faile
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const file = join(directory, 'original.svg');
   const copy = join(directory, 'copy.svg');
-  const session = new EditorSession(new FileDocumentStorage());
+  const session = new EditorSession(standardStorage());
   assert.equal(session.hasUnsavedChanges, false);
   new InitCommand(session).execute([]);
   assert.equal(session.hasUnsavedChanges, true);
-  new CreateCommand(session).execute(['rect', 'r', '1', '2', '3', '4']);
+  standardCreate(session).execute(['rect', 'r', '1', '2', '3', '4']);
   const presented = session.currentDocument!;
   presented.resize(1, 1);
   presented.remove('r');
@@ -93,7 +91,7 @@ test('startup options accept quoted paths and reject ambiguous or unknown inputs
 
 test('completion uses the registered commands and never changes document history', () => {
   const session = new EditorSession();
-  const app = new EditorApplication(new CommandRegistry([new InitCommand(session), new CreateCommand(session), new HelpCommand()]));
+  const app = new EditorApplication(new CommandRegistry([new InitCommand(session), standardCreate(session), new HelpCommand()]));
   assert.deepEqual(app.complete('cr'), ['create']);
   assert.deepEqual(app.complete(''), ['create', 'help', 'init']);
   assert.deepEqual(app.complete('move r'), []);
@@ -106,7 +104,7 @@ test('completion uses the registered commands and never changes document history
 
 test('CLI notifies preview after commands and parse errors, and reports unsaved exit without extra commands', async () => {
   const session = new EditorSession();
-  const app = new EditorApplication(new CommandRegistry([new InitCommand(session), new CreateCommand(session)]));
+  const app = new EditorApplication(new CommandRegistry([new InitCommand(session), standardCreate(session)]));
   const output = new PassThrough();
   let text = '';
   output.on('data', (chunk: Buffer) => { text += chunk.toString('utf8'); });
@@ -190,7 +188,7 @@ test('explicit script playback reports failure in its exit code and continues af
   });
   assert.equal(run.status, 1);
   assert.match(run.stdout, /error: unknown command: missing/u);
-  assert.equal(new SvgReader().read(readFileSync(destination, 'utf8')).document.size, 2);
+  assert.equal(standardReader().read(readFileSync(destination, 'utf8')).document.size, 2);
   writeFileSync(script, 'init\ncreate g correct\n');
   const success = spawnSync(process.execPath, [resolve('dist/src/main.js'), '--script', script], {
     cwd: directory, encoding: 'utf8', timeout: 10000,

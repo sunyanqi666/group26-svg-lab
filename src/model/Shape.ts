@@ -22,6 +22,10 @@ export abstract class Shape {
   }
 
   get id(): string { return this.identifier; }
+  get kind(): string { return this.tag; }
+  get isContainer(): boolean { return false; }
+  get editLabel(): string { return this.label; }
+  get creationDetail(): string { return ''; }
   get label(): string { return `${this.tag}#${this.id}`; }
   get children(): readonly Shape[] { return []; }
   get text(): string | undefined { return undefined; }
@@ -58,7 +62,7 @@ export abstract class Shape {
   equals(other: Shape): boolean {
     const children = this.children;
     const others = other.children;
-    return this.tag === other.tag && this.id === other.id && this.text === other.text
+    return this.kind === other.kind && this.tag === other.tag && this.id === other.id && this.text === other.text
       && this.sameEntries(this.geometry, other.geometry)
       && this.sameEntries(this.styles, other.styles)
       && this.sameEntries(this.presentation, other.presentation)

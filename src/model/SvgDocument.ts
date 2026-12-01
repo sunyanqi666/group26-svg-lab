@@ -83,10 +83,21 @@ export class SvgDocument {
   replace(id: string, replacement: Shape): void {
     if (replacement.id !== id) { throw new Error('replacement must retain its id'); }
     const candidate = this.clone();
-    const parent = candidate.parentOf(id);
-    const position = candidate.positionOf(id);
-    candidate.remove(id);
-    candidate.add(replacement, parent, position);
+    const original = candidate.lookup(id);
+    const parent = candidate.parents.get(id);
+    for (const node of candidate.walk(original)) {
+      candidate.index.delete(node.id);
+      candidate.parents.delete(node.id);
+    }
+    const owned = replacement.clone();
+    const ids = new Set<string>();
+    for (const node of candidate.walk(owned)) {
+      if (ids.has(node.id) || candidate.index.has(node.id)) { throw new Error(`id already exists: ${node.id}`); }
+      ids.add(node.id);
+    }
+    if (parent === undefined) { candidate.roots[candidate.roots.indexOf(original)] = owned; }
+    else { parent.replaceChild(owned); }
+    candidate.register(owned, parent);
     this.restore(candidate);
   }
 
