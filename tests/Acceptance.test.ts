@@ -13,7 +13,7 @@ test('complete assignment transcript produces the expected SVG and only the two 
   mkdirSync(join(directory, 'examples'));
   writeFileSync(join(directory, 'examples', 'other.svg'), readFileSync('examples/other.svg'));
   const input = readFileSync('examples/assignment-session.txt', 'utf8');
-  const output = execFileSync(process.execPath, [resolve('dist/src/main.js')], { cwd: directory, input, encoding: 'utf8' });
+  const output = execFileSync(process.execPath, [resolve('dist/src/main.js'), '--builtin-only'], { cwd: directory, input, encoding: 'utf8' });
   assert.deepEqual(output.split('\n').filter((line) => line.startsWith('error:')), [
     'error: cannot group a container into its own descendant: markers',
     'error: undo not allowed after io command',
@@ -33,7 +33,7 @@ test('complete flowchart case A saves eight elements after container move/undo a
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   mkdirSync(join(directory, 'output'));
   const input = readFileSync('examples/flowchart-full.txt', 'utf8');
-  const output = execFileSync(process.execPath, [resolve('dist/src/main.js')], { cwd: directory, input, encoding: 'utf8' });
+  const output = execFileSync(process.execPath, [resolve('dist/src/main.js'), '--builtin-only'], { cwd: directory, input, encoding: 'utf8' });
   assert.doesNotMatch(output, /^error:/mu);
   assert.match(output, /saved to output\/flowchart-full.svg \(8 elements\)/u);
   const saved = standardReader().read(readFileSync(join(directory, 'output', 'flowchart-full.svg'), 'utf8')).document;
@@ -50,7 +50,7 @@ test('Chinese hands-on guide replays all commands and saves the stated final dra
   mkdirSync(join(directory, 'output'));
   const input = /```text\r?\n([\s\S]*?)```/u.exec(readFileSync('doc/动手验收.md', 'utf8'))?.[1];
   assert.ok(input, 'guide contains a runnable CLI transcript');
-  const output = execFileSync(process.execPath, [resolve('dist/src/main.js')], { cwd: directory, input, encoding: 'utf8' });
+  const output = execFileSync(process.execPath, [resolve('dist/src/main.js'), '--builtin-only'], { cwd: directory, input, encoding: 'utf8' });
   assert.deepEqual(output.split('\n').filter((line) => line.startsWith('error:')), [
     'error: undo not allowed after io command',
     'error: unknown shape type: box (is the plugin loaded?)',
