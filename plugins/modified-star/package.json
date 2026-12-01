@@ -1,0 +1,6 @@
+{
+  "name": "@svgframe/modified-star",
+  "type": "module",
+  "main": "./index.js",
+  "contributes": { "decorators": ["modified-star"] }
+}
