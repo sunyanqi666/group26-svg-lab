@@ -1,8 +1,8 @@
-# Lab1：SVG 编辑器（CLI）
+# 第 26 组 · Phase 2 实验报告
 
 ## Phase 2 · CLI 插件式重构
 
-本阶段以本仓库的 `final` 标签为基线。命令分发、组合树和快照撤销沿用 Phase 1 的实现。内核通过四个扩展点接收插件。新增 `stats`、`dir`、`box` 和树行标签，原有六种图形由内置提供器注册。[重构前后模块依赖图](phase2.puml) · [Git 指标](../docs/metrics/README.md)
+CLI 使用 [SharkerSwag/lab1-svg-editor 的 Phase 1 版本](https://github.com/SharkerSwag/lab1-svg-editor/tree/ce6650bfb750ee435a175ba92799d6802c46e7d6)作为重构基线，交付仓库中对应 `cli-final` 标签。命令分发、组合树和快照撤销沿用 Phase 1 的实现。内核通过四个扩展点接收插件。新增 `stats`、`dir`、`box` 和树行标签，原有六种图形由内置提供器注册。[重构前后模块依赖图](phase2.puml) · [Git 指标](../docs/metrics/README.md)
 
 ### 启动与装配
 
@@ -66,9 +66,80 @@ git diff 137997f^ 137997f -- src/application src/cli src/commands src/host src/i
 git diff a220153^ a220153 -- src plugins ':(exclude)plugins/box'
 ```
 
-[回放目录](transcript/) 保存 Phase 1 §6、§6.1 版本 B，以及包含 `stats` 和 `dir` 的会话输入。预期输出及 SVG 单独存放。测试在同一临时目录、同一插件集合和顺序下运行两种装配，比较进程输出与 SVG 字节。基础会话和 help 在关闭可选插件后与从 `final` 构建的 CLI 输出对比。Box 示例沿用本仓库的 `undone:` 回执格式，并显示当前选用的树标签。全量测试另覆盖坏配置、模块缺失、无默认导出、清单不符、求值及激活失败、重复注册、属性失败回滚、缺少必需子件和保存后撤销状态。
+[回放目录](transcript/) 保存 Phase 1 §6、§6.1 版本 B，以及包含 `stats` 和 `dir` 的会话输入。预期输出及 SVG 单独存放。测试在同一临时目录、同一插件集合和顺序下运行两种装配，比较进程输出与 SVG 字节。基础会话和 help 在关闭可选插件后与从 `cli-final` 构建的原 CLI 输出对比。Box 示例沿用本仓库的 `undone:` 回执格式，并显示当前选用的树标签。全量测试另覆盖坏配置、模块缺失、无默认导出、清单不符、求值及激活失败、重复注册、属性失败回滚、缺少必需子件和保存后撤销状态。
 
-`node scripts/metrics.mjs final p2` 重算 CLI 文件清单、行数与圈复杂度。VS Code 扩展与 DeepSeek Harness 插件在此前的工作区交付。
+`node scripts/metrics.mjs final p2` 重算 CLI 文件清单、行数与圈复杂度。交付仓库的原有 `final` 和指定 CLI 的 `cli-final` 来自两条开发历史；指标页同时给出两组对照。
+
+## VS Code 扩展实践
+
+在资源管理器中，SVG 文件右侧显示 `[]`。用文本编辑器打开 SVG 后，原生大纲按源码顺序列出根元素、容器和叶子。有 `id` 的节点显示为 `标签#id`，匿名节点使用标签名。点击大纲条目可定位源码。
+
+在 VS Code 1.105.1 的内置 TypeScript 大纲中打开一个含 `Drawing.render` 的文件作为对照。展开类并点击方法后，编辑器定位到第 2 行第 3 列，面包屑显示 `Drawing › render`。SVG 扩展沿用这套原生交互。
+
+### 从源码运行
+
+在仓库根目录执行下列命令。最后一条用 VS Code 的 `code` 命令打开扩展开发宿主，示例目录将作为工作区。
+
+```sh
+npm --prefix vscode-extension ci
+npm --prefix vscode-extension run build
+code --new-window --extensionDevelopmentPath="$PWD/vscode-extension" "$PWD/vscode-extension/demo"
+```
+
+1. 在 Explorer 中对照 `example.svg`、`notes.txt` 和目录 `folder.svg`。其中只有 `example.svg` 右侧应出现 `[]`。若标记被隐藏，可在设置中启用 `explorer.decorations.badges`。
+2. 打开 `example.svg`。示例工作区已将 SVG 的默认编辑器设为文本编辑器。在其他工作区，可使用 **Reopen Editor With… → Configure default editor for '*.svg' → Text Editor**。展开 Explorer 下方的 **Outline**，依次展开根和分组，点击叶子查看编辑器跳转位置。
+3. 修改一个元素的 id，观察大纲更新。临时删去闭合标签的右尖括号，再补回。XML 恢复完整后应重新显示大纲。
+
+### 运行截图与测试
+
+资源管理器中 `example.svg` 右侧显示 `[]`，同级的普通文件 `notes.txt` 和目录 `folder.svg` 均无标记。
+
+![扩展开发宿主中的 SVG 文件标记](../docs/images/vscode-svg-badge.jpg)
+
+在原生大纲中点击 `rect#start`，光标定位到示例第 3 行第 6 列的标签名。展开 `g#caption` 可看到没有 id 的 `text` 元素。
+
+![点击 rect#start 后的大纲、面包屑和源码位置](../docs/images/vscode-svg-outline.jpg)
+
+在同一窗口将开始标签 `rect` 临时改为 `xrect`，未保存的编辑立即反映为大纲中的 `xrect#start`。撤销后删除矩形自闭合标签的斜杠，宿主显示 “No symbols found in document 'example.svg'”。再次撤销后，六个节点全部恢复。
+
+单元测试从仓库根目录运行 `npm --prefix vscode-extension test`。扩展宿主测试使用 VS Code 自带的符号命令检查嵌套、点击目标范围、未保存的编辑和异常 XML 恢复。
+
+```sh
+code --new-window --wait --disable-extensions --user-data-dir "$(mktemp -d)" \
+  --extensionDevelopmentPath="$PWD/vscode-extension" \
+  --extensionTestsPath="$PWD/vscode-extension/test/host.cjs" "$PWD/vscode-extension/demo"
+```
+
+### 宿主与扩展的调用关系
+
+VS Code 管理文件列表、活动文档、编辑事件、大纲视图和光标。扩展在 `activate` 中注册两个 provider，注册返回的对象由扩展上下文管理，停用时释放。之后由宿主在需要展示数据时调用 provider。[VS Code 扩展 API](https://code.visualstudio.com/api/references/vscode-api)
+
+| 触发时机 | 扩展提供的数据 | 宿主的动作 |
+| --- | --- | --- |
+| Explorer 请求某个 URI 的装饰 | 判断扩展名和文件类型，给 SVG 文件返回带 `[]` 的 `FileDecoration` | 在资源行绘制标记 |
+| 打开或编辑 SVG 文本 | 读取当前编辑缓冲区，构造带父子关系的 `DocumentSymbol`，记录元素范围和点击定位范围 | 刷新大纲，点击时揭示相应源码 |
+
+**Decorator。** 文件名和装饰数据由不同对象提供，宿主在渲染时将二者组合，达到为已有资源叠加显示信息的效果。经典 Decorator 通常与被包装对象实现同一接口，持有该对象并转发调用。本扩展实现的是 `FileDecorationProvider` 接口，通过 URI 返回附加信息，文件对象没有经过一条包装器调用链。
+
+**Adapter。** 大纲 provider 接受宿主传入的 `TextDocument`，把 XML 元素的嵌套与源码位置转换成宿主要求的 `DocumentSymbol` 和 `Range`。文件装饰 provider 则把 URI 和文件类型转换成 `FileDecoration`。这两处都体现了接口适配。装饰效果描述用户看到了什么，适配关系解释数据如何进入宿主接口。
+
+### Phase 1 的复用评估
+
+| 既有模块 | 在本扩展中的取舍 |
+| --- | --- |
+| [SvgReader.read](../src/io/SvgReader.ts) 和 [ShapeFactory](../src/model/ShapeFactory.ts) | CLI 导入时会为匿名元素分配 id、把变换应用到几何参数，并按照六种模型构造对象。大纲需要保留匿名元素、任意 SVG 标签及每次编辑后的源码位置，因此从当前文本解析。 |
+| [Group](../src/model/Group.ts) 和 [SvgDocument](../src/model/SvgDocument.ts) | 组合树适合执行移动、分组和撤销。大纲只需要元素的标签、id、范围和子节点，直接使用语法层级可避免创建编辑会话。 |
+| [TreeRenderer.render](../src/commands/TreeRenderer.ts) | 沿用按子节点顺序深度优先展示的思路。CLI 输出带线条与几何描述的字符串，VS Code 消费带位置的符号树，两者各自构造所需输出。 |
+
+## DeepSeek Harness 插件实践
+
+第三部分自选 SVG 结构检查工具。安装步骤、工具输入、示例和验证方式见[插件说明](../dsh-plugin/README.md)。
+
+在官方 dsh `0.2.2-rc.5` 的独立 `svg-lab` 配置中安装本地插件，用 `--dump-config` 确认加载条目，然后启动宿主，从工具注册表调用 `svg_outline`。输入包含分组、具名矩形和匿名文字的 SVG，返回顺序为 `svg → g#sample → rect#a → text`，深度分别为 `0, 1, 2, 2`。截断的 `<svg>` 返回 `INVALID_ARGS`。这些调用直接验证了宿主和插件，无需模型密钥。
+
+### AI 协作中的检查与修正
+
+VS Code 扩展宿主测试最初把“不完整的 XML 没有符号”写成必须收到空数组。真实宿主的 `vscode.executeDocumentSymbolProvider` 在这个场景也可能返回 `undefined`。修正断言后，测试同时检查清空大纲和修复文本后恢复节点。dsh 验证从包的安装入口开始，检查插件清单、加载配置和注册后的实际调用，避免只用模拟注册表验证导出函数。
 
 ## Phase 1 · 原项目报告
 

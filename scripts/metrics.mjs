@@ -35,12 +35,14 @@ function collect(revision) {
 }
 
 const before = collect(process.argv[2] ?? 'final');
+// The upstream Phase 1 tree is also an ancestor of the integrated release.
+const upstream = collect('ce6650bfb750ee435a175ba92799d6802c46e7d6');
 const after = collect(process.argv[3] ?? 'p2');
 const sum = (rows, category, key) => rows.filter(row => row.category === category).reduce((total, row) => total + row[key], 0);
-const summaries = categories.map(category => {
-  const baseLoc = sum(before, category, 'loc');
+const summaries = (baseline) => categories.map(category => {
+  const baseLoc = sum(baseline, category, 'loc');
   const nextLoc = sum(after, category, 'loc');
-  const baseCc = sum(before, category, 'cc');
+  const baseCc = sum(baseline, category, 'cc');
   const nextCc = sum(after, category, 'cc');
   return `| ${category} | ${baseLoc} | ${nextLoc} | ${nextLoc - baseLoc} | ${baseCc} | ${nextCc} | ${nextCc - baseCc} |`;
 });
@@ -53,10 +55,14 @@ function table(rows) {
 mkdirSync(output, { recursive: true });
 writeFileSync(output + '/README.md', [
   '# CLI 重构指标', '',
-  '运行 `node scripts/metrics.mjs final p2` 从 Git 生成本页。指标覆盖 CLI 的运行源码，排除测试、开发依赖和构建产物。VS Code 扩展在本仓库之外单独交付。', '',
+  '运行 `node scripts/metrics.mjs final p2` 从 Git 生成本页。指标覆盖 CLI 的运行源码，排除测试、开发依赖和构建产物。同标签下的 VS Code 扩展（`vscode-extension/`）和 dsh 插件（`dsh-plugin/`）单独交付，不计入 CLI 指标。', '',
   '行数按非空行计算。圈复杂度使用 TypeScript AST，每个有函数体的函数从 1 起算，每处 if、循环、case、三元表达式、catch、&&、||、?? 加 1。', '',
+  '## 交付仓库 final 到 p2', '',
   '| 归属 | 基线行数 | 当前行数 | 行数增量 | 基线复杂度 | 当前复杂度 | 复杂度增量 |',
-  '| --- | ---: | ---: | ---: | ---: | ---: | ---: |', ...summaries, '',
+  '| --- | ---: | ---: | ---: | ---: | ---: | ---: |', ...summaries(before), '',
+  '## 指定 CLI 基线 cli-final 到 p2', '',
+  '| 归属 | 基线行数 | 当前行数 | 行数增量 | 基线复杂度 | 当前复杂度 | 复杂度增量 |',
+  '| --- | ---: | ---: | ---: | ---: | ---: | ---: |', ...summaries(upstream), '',
   '内核负责命令分发、模型和历史，装配处负责启动、配置加载、终端和 SVG I/O，插件负责具体扩展实现。逐文件结果如下。', '',
-  '## Phase 1', '', table(before), '', '## Phase 2', '', table(after), '',
+  '## 交付仓库 Phase 1', '', table(before), '', '## 指定 CLI Phase 1', '', table(upstream), '', '## Phase 2', '', table(after), '',
 ].join('\n'));
