@@ -71,6 +71,31 @@ test('config loader isolates all documented failures and preserves options, load
   }
 });
 
+test('installed packages resolve import-only, dual, and require-only exports from the config directory', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'svg-exports-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const registry = new PluginRegistry(() => new SvgDocument());
+  const reports: string[] = [];
+  const packages = [
+    { name: 'modern', exports: { import: './entry.mjs' } },
+    { name: 'dual', exports: { require: './unused.cjs', import: './entry.mjs' } },
+    { name: 'legacy', exports: { require: './entry.cjs' } },
+  ];
+  for (const pkg of packages) {
+    const folder = join(dir, 'node_modules', pkg.name);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, 'package.json'), JSON.stringify({ ...pkg, contributes: { commands: [pkg.name] } }));
+    const body = `{ activate(ctx) { ${moduleCommand(pkg.name)} } }`;
+    writeFileSync(join(folder, 'entry.mjs'), `export default ${body};`);
+    writeFileSync(join(folder, 'entry.cjs'), `module.exports = ${body};`);
+  }
+  const config = join(dir, 'plugins.json');
+  writeFileSync(config, JSON.stringify({ plugins: packages.map(pkg => ({ module: pkg.name })) }));
+  await new PluginLoader(registry, message => reports.push(message)).config(config);
+  assert.deepEqual(reports, []);
+  assert.deepEqual(registry.commands.map(cmd => cmd.execute([])), ['modern', 'dual', 'legacy']);
+});
+
 test('code assembly shares commit/rollback, rejects category mismatch and does not reuse names from failed activation', async () => {
   const registry = new PluginRegistry(() => new SvgDocument());
   const reports: string[] = [];

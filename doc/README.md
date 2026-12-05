@@ -23,6 +23,8 @@ npm test
 
 ### 扩展点清单
 
+按包名加载时，宿主的 `PluginLoader` 使用 `import-meta-resolve` 从配置文件所在位置查找 ESM 入口。包同时提供两种入口时选用 `import`，只提供 `require` 的包仍可加载。本地相对目录沿用原来的解析方式。
+
 | 接口 | 职责和内核调用位置 | 已有类 | 关闭可选插件后的行为及契约错误 |
 | --- | --- | --- | --- |
 | `ShapeProvider` | 根据注册名构造图形。由 `ShapeFactory.create` 和 `ShapeFactory.fromSvg` 调用；导入扩展类型还要匹配 SVG 标签 | `BuiltinProvider` 提供六种内置类型，`BoxProvider` 提供 box | 六种图形可用。`create box` 报 `unknown shape type`，带标记的 box 降级为普通 g。创建参数错误报 `usage`，读入中违反结构要求时整个 read 失败。 |
@@ -69,6 +71,8 @@ git diff a220153^ a220153 -- src plugins ':(exclude)plugins/box'
 [回放目录](transcript/) 保存 Phase 1 §6、§6.1 版本 B，以及包含 `stats` 和 `dir` 的会话输入。预期输出及 SVG 单独存放。测试在同一临时目录、同一插件集合和顺序下运行两种装配，比较进程输出与 SVG 字节。基础会话和 help 在关闭可选插件后与从 `cli-final` 构建的原 CLI 输出对比。Box 示例沿用本仓库的 `undone:` 回执格式，并显示当前选用的树标签。全量测试另覆盖坏配置、模块缺失、无默认导出、清单不符、求值及激活失败、重复注册、属性失败回滚、缺少必需子件和保存后撤销状态。
 
 `node scripts/metrics.mjs final p2` 重算 CLI 文件清单、行数与圈复杂度。交付仓库的原有 `final` 和指定 CLI 的 `cli-final` 来自两条开发历史；指标页同时给出两组对照。
+
+运行 `sh scripts/check-phase1.sh final` 可按作业指定的标签独立验收。脚本取出该标签的源码，按它自己的锁文件构建旧版，逐字节比较旧版和新版关闭可选插件后的帮助、基础会话输出及保存的 SVG。输出中的提交号可用来核对实际使用的基线。
 
 ## VS Code 扩展实践
 

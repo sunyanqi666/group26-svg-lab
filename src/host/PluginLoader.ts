@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { resolve as resolveImport } from 'import-meta-resolve';
 import type { Plugin, PluginManifest } from '../application/PluginContext.js';
 import { PluginRegistry } from '../application/PluginRegistry.js';
 
@@ -36,13 +37,13 @@ export class PluginLoader {
       return;
     }
 
-    const resolver = createRequire(pathToFileURL(path));
+    const parent = pathToFileURL(path);
     for (const entry of entries) {
       if (entry.enabled === false) { continue; }
       let filename: string;
-      try { filename = resolver.resolve(entry.module); }
+      try { filename = this.resolveEntry(entry.module, parent); }
       catch (error) {
-        if (PluginLoader.record(error) && error.code === 'MODULE_NOT_FOUND') {
+        if (PluginLoader.record(error) && (error.code === 'MODULE_NOT_FOUND' || error.code === 'ERR_MODULE_NOT_FOUND')) {
           this.report(`error: plugin not found: ${entry.module}`);
         } else {
           this.report(`error: plugin failed to activate: ${entry.module} (${PluginRegistry.reason(error)})`);
@@ -69,6 +70,17 @@ export class PluginLoader {
       try { await this.registry.activate(plugin, manifest, entry.options); }
       catch (error) { this.report(`error: ${PluginRegistry.reason(error)}`); }
     }
+  }
+
+  private resolveEntry(specifier: string, parent: URL): string {
+    if (!isAbsolute(specifier) && !/^\.{1,2}(?:[/\\]|$)/u.test(specifier)) {
+      try { return fileURLToPath(resolveImport(specifier, parent.href)); }
+      catch (error) {
+        if (!PluginLoader.record(error) || error.code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED') { throw error; }
+        // Also accept installed plugins that expose only a CommonJS entry.
+      }
+    }
+    return createRequire(parent).resolve(specifier);
   }
 
   private manifest(entry: string): PluginManifest {

@@ -25,7 +25,8 @@ test('production imports follow the documented package dependency directions', (
         const target = relative(resolve('src'), resolve(dirname(path), dependency)).replaceAll('\\', '/').split('/')[0]!;
         assert.ok(allowed[module]!.has(target), `${path} may not depend on ${target}`);
       } else {
-        assert.ok(module === 'io' || ((module === 'cli' || module === 'host') && dependency.startsWith('node:')), `${path} has unexpected external dependency ${dependency}`);
+        const entryResolver = path === join('src', 'host', 'PluginLoader.ts') && dependency === 'import-meta-resolve';
+        assert.ok(module === 'io' || entryResolver || ((module === 'cli' || module === 'host') && dependency.startsWith('node:')), `${path} has unexpected external dependency ${dependency}`);
       }
     }
   }
