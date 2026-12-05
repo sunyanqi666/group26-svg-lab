@@ -35,8 +35,6 @@ function collect(revision) {
 }
 
 const before = collect(process.argv[2] ?? 'final');
-// The upstream Phase 1 tree is also an ancestor of the integrated release.
-const upstream = collect('ce6650bfb750ee435a175ba92799d6802c46e7d6');
 const after = collect(process.argv[3] ?? 'p2');
 const sum = (rows, category, key) => rows.filter(row => row.category === category).reduce((total, row) => total + row[key], 0);
 const summaries = (baseline) => categories.map(category => {
@@ -60,9 +58,6 @@ writeFileSync(output + '/README.md', [
   '## 交付仓库 final 到 p2', '',
   '| 归属 | 基线行数 | 当前行数 | 行数增量 | 基线复杂度 | 当前复杂度 | 复杂度增量 |',
   '| --- | ---: | ---: | ---: | ---: | ---: | ---: |', ...summaries(before), '',
-  '## 指定 CLI 基线 cli-final 到 p2', '',
-  '| 归属 | 基线行数 | 当前行数 | 行数增量 | 基线复杂度 | 当前复杂度 | 复杂度增量 |',
-  '| --- | ---: | ---: | ---: | ---: | ---: | ---: |', ...summaries(upstream), '',
   '内核负责命令分发、模型和历史，装配处负责启动、配置加载、终端和 SVG I/O，插件负责具体扩展实现。逐文件结果如下。', '',
-  '## 交付仓库 Phase 1', '', table(before), '', '## 指定 CLI Phase 1', '', table(upstream), '', '## Phase 2', '', table(after), '',
+  '## 交付仓库 Phase 1', '', table(before), '', '## Phase 2', '', table(after), '',
 ].join('\n'));

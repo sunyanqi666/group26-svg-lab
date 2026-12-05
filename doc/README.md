@@ -2,7 +2,7 @@
 
 ## Phase 2 · CLI 插件式重构
 
-CLI 使用 [SharkerSwag/lab1-svg-editor 的 Phase 1 版本](https://github.com/SharkerSwag/lab1-svg-editor/tree/ce6650bfb750ee435a175ba92799d6802c46e7d6)作为重构基线，交付仓库中对应 `cli-final` 标签。命令分发、组合树和快照撤销沿用 Phase 1 的实现。内核通过四个扩展点接收插件。新增 `stats`、`dir`、`box` 和树行标签，原有六种图形由内置提供器注册。[重构前后模块依赖图](phase2.puml) · [Git 指标](../docs/metrics/README.md)
+CLI 使用 [SharkerSwag/lab1-svg-editor 的 Phase 1 版本](https://github.com/SharkerSwag/lab1-svg-editor/tree/ce6650bfb750ee435a175ba92799d6802c46e7d6)作为重构基线，交付仓库中对应 `final` 标签。命令分发、组合树和快照撤销沿用 Phase 1 的实现。内核通过四个扩展点接收插件。新增 `stats`、`dir`、`box` 和树行标签，原有六种图形由内置提供器注册。[重构前后模块依赖图](phase2.puml) · [Git 指标](../docs/metrics/README.md)
 
 ### 启动与装配
 
@@ -68,9 +68,9 @@ git diff 137997f^ 137997f -- src/application src/cli src/commands src/host src/i
 git diff a220153^ a220153 -- src plugins ':(exclude)plugins/box'
 ```
 
-[回放目录](transcript/) 保存 Phase 1 §6、§6.1 版本 B，以及包含 `stats` 和 `dir` 的会话输入。预期输出及 SVG 单独存放。测试在同一临时目录、同一插件集合和顺序下运行两种装配，比较进程输出与 SVG 字节。基础会话和 help 在关闭可选插件后与从 `cli-final` 构建的原 CLI 输出对比。Box 示例沿用本仓库的 `undone:` 回执格式，并显示当前选用的树标签。全量测试另覆盖坏配置、模块缺失、无默认导出、清单不符、求值及激活失败、重复注册、属性失败回滚、缺少必需子件和保存后撤销状态。
+[回放目录](transcript/) 保存 Phase 1 §6、§6.1 版本 B，以及包含 `stats` 和 `dir` 的会话输入。预期输出及 SVG 单独存放。测试在同一临时目录、同一插件集合和顺序下运行两种装配，比较进程输出与 SVG 字节。基础会话和 help 在关闭可选插件后与从 `final` 构建的原 CLI 输出对比。Box 示例沿用本仓库的 `undone:` 回执格式，并显示当前选用的树标签。全量测试另覆盖坏配置、模块缺失、无默认导出、清单不符、求值及激活失败、重复注册、属性失败回滚、缺少必需子件和保存后撤销状态。
 
-`node scripts/metrics.mjs final p2` 重算 CLI 文件清单、行数与圈复杂度。交付仓库的原有 `final` 和指定 CLI 的 `cli-final` 来自两条开发历史；指标页同时给出两组对照。
+`node scripts/metrics.mjs final p2` 重算 CLI 文件清单、行数与圈复杂度。其中 `final` 是指定 CLI 的原始版本，`p2` 是本组交付版本。
 
 运行 `sh scripts/check-phase1.sh final` 可按作业指定的标签独立验收。脚本取出该标签的源码，按它自己的锁文件构建旧版，逐字节比较旧版和新版关闭可选插件后的帮助、基础会话输出及保存的 SVG。输出中的提交号可用来核对实际使用的基线。
 

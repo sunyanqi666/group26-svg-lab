@@ -8,55 +8,13 @@
 
 | 归属 | 基线行数 | 当前行数 | 行数增量 | 基线复杂度 | 当前复杂度 | 复杂度增量 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 内核 | 451 | 1422 | 971 | 209 | 417 | 208 |
-| 装配处 | 345 | 950 | 605 | 188 | 307 | 119 |
-| 插件 | 0 | 253 | 253 | 0 | 78 | 78 |
-
-## 指定 CLI 基线 cli-final 到 p2
-
-| 归属 | 基线行数 | 当前行数 | 行数增量 | 基线复杂度 | 当前复杂度 | 复杂度增量 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 内核 | 1258 | 1422 | 164 | 344 | 417 | 73 |
-| 装配处 | 822 | 950 | 128 | 253 | 307 | 54 |
+| 装配处 | 822 | 961 | 139 | 253 | 314 | 61 |
 | 插件 | 0 | 253 | 253 | 0 | 78 | 78 |
 
 内核负责命令分发、模型和历史，装配处负责启动、配置加载、终端和 SVG I/O，插件负责具体扩展实现。逐文件结果如下。
 
 ## 交付仓库 Phase 1
-
-| 归属 | 文件 | 非空行 | 圈复杂度 |
-| --- | --- | ---: | ---: |
-| 装配处 | `src/cli/CommandRoute.ts` | 14 | 7 |
-| 装配处 | `src/cli/CommandRouter.ts` | 83 | 38 |
-| 装配处 | `src/cli/Presenter.ts` | 26 | 12 |
-| 装配处 | `src/cli/Tokenizer.ts` | 30 | 19 |
-| 装配处 | `src/cli/main.ts` | 12 | 6 |
-| 内核 | `src/commands/AddToCommand.ts` | 10 | 2 |
-| 内核 | `src/commands/CreateCommand.ts` | 14 | 3 |
-| 内核 | `src/commands/DeleteCommand.ts` | 9 | 2 |
-| 内核 | `src/commands/EditCommand.ts` | 23 | 6 |
-| 内核 | `src/commands/GroupCommand.ts` | 23 | 11 |
-| 内核 | `src/commands/History.ts` | 21 | 8 |
-| 内核 | `src/commands/MoveCommand.ts` | 10 | 4 |
-| 内核 | `src/commands/ReorderCommand.ts` | 10 | 4 |
-| 内核 | `src/commands/ScaleCommand.ts` | 9 | 2 |
-| 内核 | `src/commands/Session.ts` | 27 | 9 |
-| 内核 | `src/commands/SetCommand.ts` | 9 | 2 |
-| 内核 | `src/commands/UngroupCommand.ts` | 18 | 7 |
-| 装配处 | `src/io/SvgCodec.ts` | 116 | 78 |
-| 装配处 | `src/io/SvgFileStore.ts` | 31 | 10 |
-| 装配处 | `src/io/SvgTransform.ts` | 33 | 18 |
-| 内核 | `src/model/Circle.ts` | 10 | 5 |
-| 内核 | `src/model/Document.ts` | 49 | 28 |
-| 内核 | `src/model/Ellipse.ts` | 10 | 5 |
-| 内核 | `src/model/Group.ts` | 53 | 27 |
-| 内核 | `src/model/Line.ts` | 10 | 5 |
-| 内核 | `src/model/Rect.ts` | 10 | 5 |
-| 内核 | `src/model/Shape.ts` | 69 | 42 |
-| 内核 | `src/model/ShapeFactory.ts` | 42 | 24 |
-| 内核 | `src/model/Text.ts` | 15 | 8 |
-
-## 指定 CLI Phase 1
 
 | 归属 | 文件 | 非空行 | 圈复杂度 |
 | --- | --- | ---: | ---: |
@@ -194,7 +152,7 @@
 | 内核 | `src/commands/UndoableEdit.ts` | 4 | 0 |
 | 内核 | `src/commands/UngroupCommand.ts` | 14 | 2 |
 | 内核 | `src/commands/UngroupEdit.ts` | 10 | 2 |
-| 装配处 | `src/host/PluginLoader.ts` | 92 | 42 |
+| 装配处 | `src/host/PluginLoader.ts` | 103 | 49 |
 | 装配处 | `src/io/BrowserLauncher.ts` | 15 | 7 |
 | 装配处 | `src/io/CommandFile.ts` | 8 | 2 |
 | 装配处 | `src/io/FileDocumentStorage.ts` | 47 | 12 |
